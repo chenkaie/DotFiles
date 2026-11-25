@@ -1,0 +1,14 @@
+# Enable left Option as Esc+modifier
+macos-option-as-alt = "left"
+
+
+# example: single cursor trail shader
+custom-shader = ./shaders/cursor_blaze.glsl
+#custom-shader = ./shaders/cursor_dragon.glsl
+
+# you can stack more:
+# custom-shader = ./shaders/tft.glsl
+# custom-shader = ./shaders/bloom.glsl
+
+# Shift+Enter = Alt+Enter (like <M-CR>)
+keybind = shift+enter=text:\x1b[13;3u

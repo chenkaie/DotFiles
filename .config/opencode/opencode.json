@@ -75,5 +75,14 @@
         "baseURL": "http://127.0.0.1:8317/v1"
       }
     }
-  }
+  },
+  "providers": {
+      "anthropic": {
+        "settings": {
+          // Route Anthropic requests through my local CLIProxyAPI proxy.
+          "baseURL": "http://192.168.10.87:8317/v1",
+          "apiKey": "9092eadf2da0a8d9898d57001acf2177582b69ffc366193d0da30a21d90bdb47"
+        }
+      }
+    }
 }

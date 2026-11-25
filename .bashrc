@@ -62,24 +62,24 @@ case $OS in
 		fi
 
 		# Homebrew stuff
-		if [ -x /usr/local/bin/brew ]; then
-			export PATH=$(brew --prefix coreutils)/libexec/gnubin:$(brew --prefix grep)/libexec/gnubin:$(brew --prefix findutils)/libexec/gnubin:/usr/local/bin:/usr/local/sbin:$PATH
-			export MANPATH=/usr/local/share/man:$MANPATH
+		eval "$(/opt/homebrew/bin/brew shellenv)"
 
-			# bash_completion if installed
-			if [ -r $(brew --prefix)/etc/profile.d/bash_completion.sh ]; then
-				. "$(brew --prefix)/etc/profile.d/bash_completion.sh"
-				for i in brew tig-completion.bash; do
-					. $(brew --prefix)/etc/bash_completion.d/$i
-				done
-			fi
-			# homebrew-command-not-found
-			HB_CNF_HANDLER="$(brew --prefix)/Homebrew/Library/Taps/homebrew/homebrew-command-not-found/handler.sh"
-			[ -f "$HB_CNF_HANDLER" ] && source "$HB_CNF_HANDLER"
-		fi
+		# bash_completion if installed
+		[[ -r "/opt/homebrew/etc/profile.d/bash_completion.sh" ]] && . "/opt/homebrew/etc/profile.d/bash_completion.sh"
+
+		# homebrew-command-not-found
+		#HB_CNF_HANDLER="$(brew --prefix)/Library/Taps/homebrew/homebrew-command-not-found/handler.sh"
+		#[ -f "$HB_CNF_HANDLER" ] && source "$HB_CNF_HANDLER"
 
 		# PATH
-		export PATH=$TOOLS:$TOOLS/subversion-scripts:$TOOLS/git-scripts:$TOOLS/tmux-scripts:$HOME/usr/bin:$PATH
+		export PATH=$TOOLS:$TOOLS/subversion-scripts:$TOOLS/git-scripts:$TOOLS/tmux-scripts:$HOME/usr/bin:$HOME/.local/bin:$PATH
+		export PATH="/opt/homebrew/opt/uutils-coreutils/libexec/uubin:$PATH"
+		export PATH="/opt/homebrew/opt/uutils-findutils/libexec/uubin:$PATH"
+		export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:$PATH"
+		export PATH="/opt/homebrew/opt/gawk/libexec/gnubin:$PATH"
+		export PATH="/opt/homebrew/opt/grep/libexec/gnubin:$PATH"
+		export PATH="/opt/homebrew/opt/ffmpeg-full/bin/:$PATH"
+
 		# MANPATH
 		export MANPATH=$HOME/usr/man:$HOME/usr/share/man:$MANPATH
 		# PERL5LIB
@@ -233,11 +233,11 @@ alias quota='quota -vs'
 alias grep='grep --color'
 alias head='head -n $((${LINES:-12}-2))'        # As many as possible without scrolling
 alias g='git'
-alias netstat='netstat -np'
+alias netstat='netstat -n'
 alias strings='strings -a'
 alias dig="dig +nocmd any +multiline +noall +answer"
 alias xmllint='xmllint --noout'
-alias cat='batcat -p'
+alias cat='bat -p'
 alias tailer="tail --follow=name --retry"       # follow closely even the file is rotated
 alias sync-r="pcd; git sync-r; mcd; git sync-r; pcd"
 alias rg='rg --line-number --smart-case --no-heading --hidden -g "!.git/"'
@@ -724,7 +724,7 @@ function repeat()
 #
 # Find a file with pattern $1 in name and Execute $2 on it:
 function fe()
-{ /usr/bin/fdfind --no-ignore --no-hidden "$1"; }
+{ fd --no-ignore --no-hidden "$1"; }
 
 # lazy gcc, default outfile: filename_prefix.out, eg: hello.c -> hello.out
 function lgcc ()
