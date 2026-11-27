@@ -50,48 +50,75 @@ OS=$(uname)             # for resolving pesky os differing switches
 
 case $OS in
 	Darwin|*BSD)
-		# MacPorts stuff
+		# MacPorts
 		if [ -x /opt/local/bin/port ]; then
-			export PATH=/opt/local/bin:/opt/local/sbin:$PATH
-			export MANPATH=/opt/local/share/man:$MANPATH
+			export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
+			export MANPATH="/opt/local/share/man:$MANPATH"
 
-			# bash_completion if installed
-			if [ -x /opt/local/etc/bash_completion ]; then
+			if [ -r /opt/local/etc/bash_completion ]; then
 				. /opt/local/etc/bash_completion
 			fi
 		fi
 
-		# Homebrew stuff
-		eval "$(/opt/homebrew/bin/brew shellenv)"
+		# Homebrew: prefer Apple Silicon, with Intel Homebrew as a fallback.
+		brew_prefix=
+		if [[ "$OS" == Darwin ]]; then
+			if [[ -x /opt/homebrew/bin/brew ]]; then
+				brew_prefix=/opt/homebrew
+			elif [[ -x /usr/local/bin/brew ]]; then
+				brew_prefix=/usr/local
+			fi
+		fi
 
-		# bash_completion if installed
-		[[ -r "/opt/homebrew/etc/profile.d/bash_completion.sh" ]] && . "/opt/homebrew/etc/profile.d/bash_completion.sh"
+		if [[ -n "$brew_prefix" ]]; then
+			eval "$("$brew_prefix/bin/brew" shellenv)"
+			if [[ -r "$brew_prefix/etc/profile.d/bash_completion.sh" ]]; then
+				. "$brew_prefix/etc/profile.d/bash_completion.sh"
+			fi
 
-		# homebrew-command-not-found
-		#HB_CNF_HANDLER="$(brew --prefix)/Library/Taps/homebrew/homebrew-command-not-found/handler.sh"
-		#[ -f "$HB_CNF_HANDLER" ] && source "$HB_CNF_HANDLER"
+			# Load Intel completions alongside the Apple Silicon loader.
+			if [[ "$brew_prefix" == /opt/homebrew && -n "${BASH_COMPLETION_VERSINFO[0]:-}" ]]; then
+				for completion_file in /usr/local/etc/bash_completion.d/*; do
+					[[ -f "$completion_file" && -r "$completion_file" ]] && . "$completion_file"
+				done
+				unset completion_file
+			fi
+		fi
 
-		# PATH
-		export PATH=$TOOLS:$TOOLS/subversion-scripts:$TOOLS/git-scripts:$TOOLS/tmux-scripts:$HOME/usr/bin:$HOME/.local/bin:$PATH
-		export PATH="/opt/homebrew/opt/uutils-coreutils/libexec/uubin:$PATH"
-		export PATH="/opt/homebrew/opt/uutils-findutils/libexec/uubin:$PATH"
-		export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:$PATH"
-		export PATH="/opt/homebrew/opt/gawk/libexec/gnubin:$PATH"
-		export PATH="/opt/homebrew/opt/grep/libexec/gnubin:$PATH"
-		export PATH="/opt/homebrew/opt/ffmpeg-full/bin/:$PATH"
+		# Disable the command-not-found hook.
+		unset -f command_not_found_handle
 
-		# MANPATH
-		export MANPATH=$HOME/usr/man:$HOME/usr/share/man:$MANPATH
-		# PERL5LIB
-		export PERL5LIB=$HOME/usr/lib/perl5/site_perl/5.10.1:$HOME/usr/lib/perl5/5.10.1:$PERL5LIB
+		# Keep Homebrew utilities ahead of personal tools on PATH.
+		export PATH="$TOOLS:$TOOLS/subversion-scripts:$TOOLS/git-scripts:$TOOLS/tmux-scripts:$HOME/usr/bin:$HOME/.local/bin:$PATH"
+		if [[ -n "$brew_prefix" ]]; then
+			brew_opt="$brew_prefix/opt"
+			printf -v brew_tool_path '%s:' \
+				"$brew_opt/ffmpeg-full/bin" \
+				"$brew_opt/grep/libexec/gnubin" \
+				"$brew_opt/gawk/libexec/gnubin" \
+				"$brew_opt/gnu-sed/libexec/gnubin" \
+				"$brew_opt/coreutils/libexec/gnubin" \
+				"$brew_opt/uutils-findutils/libexec/uubin" \
+				"$brew_opt/uutils-coreutils/libexec/uubin"
+			export PATH="$brew_tool_path$PATH"
+			unset brew_opt brew_tool_path
+		fi
+		unset brew_prefix
+
+		export MANPATH="$HOME/usr/man:$HOME/usr/share/man:$MANPATH"
+		export PERL5LIB="$HOME/usr/lib/perl5/site_perl/5.10.1:$HOME/usr/lib/perl5/5.10.1:$PERL5LIB"
 
 		# Simple Ruby version management
 		exist rbenv && eval "$(rbenv init -)"
 
-		# cd into whatever is the forefront Finder window. (GH:paulirish/dotfiles)
-		cdf() {  # short for cdfinder
-			cd "`osascript -e 'tell app "Finder" to POSIX path of (insertion location as alias)'`"
-		}
+		if [[ "$OS" == Darwin ]]; then
+			# Change to the directory in the frontmost Finder window.
+			cdf() {
+				local finder_dir
+				finder_dir=$(osascript -e 'tell app "Finder" to POSIX path of (insertion location as alias)') || return
+				cd "$finder_dir"
+			}
+		fi
 		;;
 
 	Linux)
@@ -658,7 +685,7 @@ function sysinfo()
 # get public IP
 function myip ()
 {
-	echo "$(curl -s https://api.myip.com)"
+	curl -s ipinfo.io | jq .
 }
 
 # get all IPs
